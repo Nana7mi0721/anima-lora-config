@@ -34,15 +34,33 @@
 
 | 步骤 | 内容 |
 |---|---|
-| 1 | 探测/确认环境：训练器路径、模型三件路径、显存、flash-attn 可用性 |
-| 2 | 扫描数据集：子文件夹结构、图片数、caption 风格、触发词 |
-| 3 | 按目标类型（人物/画风/服装/物体/场景）× 图片数查决策表定参 |
-| 4 | 生成配置三件套 |
-| 5 | 输出参数决策表、步数换算、checkpoint 计划、第二轮实验建议 |
+| 0 | **取环境**：读 `assets/env.local.json` 缓存；未命中则探测一次并写入缓存 |
+| 1 | 扫描数据集：子文件夹结构、图片数、caption 风格、触发词 |
+| 2 | 按目标类型（人物/画风/服装/物体/场景）× 图片数查决策表定参 |
+| 3 | 生成配置三件套 |
+| 4 | 输出参数决策表、步数换算、checkpoint 计划、第二轮实验建议 |
+
+## 环境探测只做一次
+
+首次运行时，skill 会调用 `assets/probe_env.py` 探测你的环境（OS、内存、GPU 显存、trainer 路径、venv、Python/torch/CUDA 版本、flash-attn 是否可用、模型权重位置），把结果**写入 `assets/env.local.json`**。
+
+之后每次生成配置都直接读这份缓存，**不再重复探测**。
+
+```
+python assets/probe_env.py --trainer-dir "<trainer 目录>" --models-dir "<模型目录>"
+python assets/probe_env.py --search-root D:/tools        # 不知道 trainer 在哪时
+```
+
+- 脚本只用 Python 标准库，跨平台（Windows / Linux / macOS）
+- **它不写任何文件**，只打印结果，便于你先审阅
+- `env.local.json` 是**本机专属**的，已被 `.gitignore` 排除，不会随 skill 分发
+- 想手工填或修改（例如模型文件名没被自动识别）直接编辑 JSON 即可，改完无需重探
+- 环境变了（换显卡、重装 trainer、升级 torch）就重跑一次探测覆盖缓存
+- 结构示例见 `assets/env.local.example.json`
 
 ## 关键设计
 
-- **不假设环境**：路径与硬件探测不到就问，不填默认值冒充已知
+- **不假设环境**：路径与硬件来自一次性探测 + 缓存；探测不到就问，不填默认值冒充已知
 - **决策表驱动**：Rank / LR / Steps / Repeats 都有明确映射与联动约束，不靠猜
 - **红线约束**：禁止生成对 Anima 无效的参数（`noise_offset` / `min_snr_gamma`）、禁止容量与强度同时改的实验建议
 - **训练中采样默认为关**：checkpoint 质量对比默认在训练后离线做
@@ -56,7 +74,10 @@
 ## 目录结构
 
 ```
-SKILL.md                       工作流总纲（五步）
+SKILL.md                       工作流总纲（环境缓存 + 五步）
+assets/env.local.json          本机环境缓存（首次运行生成；gitignore，不随仓库分发）
+assets/env.local.example.json  缓存结构示例
+assets/probe_env.py            环境探测脚本（只读，不写文件）
 assets/templates.md            配置文件模板 + 占位符对照
 assets/decisions.md            完整决策表（Rank/LR/Steps/Repeats/显存）
 assets/parameters.md           TOML 逐项参数字典

@@ -1,0 +1,14 @@
+# 本机环境缓存（由 skill 首次运行时生成）—— 已被 .gitignore 排除，不要提交
+assets/env.local.json
+
+# 其他可能的本地文件
+*.local.json
+*.local.toml
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+*.pyc
